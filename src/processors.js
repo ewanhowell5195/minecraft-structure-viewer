@@ -36,6 +36,7 @@ export async function buildProcessorIndex(keys, readJson, rels) {
     return resolveCache.get(ref)
   }
   const pools = keys.filter(k => POOL_RE.test(k)).sort((a, b) => /zombie/.test(a) - /zombie/.test(b))
+  const members = []
   for (const p of pools) {
     const j = await readJson(p)
     for (const e of j?.elements ?? []) {
@@ -48,10 +49,12 @@ export async function buildProcessorIndex(keys, readJson, rels) {
       }
       if (!entries.length) continue
       const [base, ...overlays] = entries
+      members.push(...overlays)
       if (!base.procs.length && !overlays.length) continue
       if (!index.has(base.loc)) index.set(base.loc, { procs: base.procs, overlays })
     }
   }
+  for (const m of members) if (m.procs.length && !index.has(m.loc)) index.set(m.loc, { procs: m.procs, overlays: [] })
   // a template feature can carry processors of its own, and nothing else
   // records that pairing
   async function indexTemplates(node) {

@@ -512,11 +512,7 @@ async function processVanilla(rel, s, version = packs.state.baseId) {
   await structures.computeProcessors()
   const pe = structures.processorEntry(rel)
   if (!pe || !procs.state.on) return s
-  const lib = await loadLibrary()
-  return applyProcessors(s, pe, rnd(procs.seedOf(rel)), async orel => {
-    const ozp = structures.zipPathOf(orel)
-    return ozp ? read(await lib.readFile(packs.assets.value, ozp)) : null
-  })
+  return applyProcessors(s, { procs: pe.procs, overlays: [] }, rnd(procs.seedOf(rel)), () => null)
 }
 
 // must match TreeFolder's render order (folders before files); shift ranges span it
