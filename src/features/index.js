@@ -1341,7 +1341,7 @@ Object.assign(TYPES, {
     // processors is a namespaced id or an inline list (26.3 added the field)
     const ref = json.processors
     const procs = typeof ref === "string" ? await world.loadProcessors?.(ref) : Array.isArray(ref) ? ref : ref?.processors
-    const placed = procs?.length ? await applyProcessors(s, { procs, overlays: [] }, rand, () => null) : s
+    const placed = procs?.length ? await applyProcessors(s, { procs }, rand) : s
     mergeStructure(world, placed, ox, oy, oz, 1, rand)
   }
 })
