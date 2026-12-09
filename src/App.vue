@@ -495,7 +495,7 @@ onMounted(async () => {
         </div>
         <div class="chip-stack">
           <div v-if="packsState.remoteError" class="chip error">{{ packsState.remoteError }}</div>
-          <div v-if="!current.error && containerState.part" class="chip">{{ containerState.part.replace(/\//g, "/​") }}</div>
+          <div v-if="!current.error && containerState.part" class="chip">{{ containerState.part.replace(/\//g, "/\u200B") }}</div>
           <div v-if="!current.error && aim" class="chip aim">{{ aim }}</div>
         </div>
         <LevelMenu v-if="!minimal && !compareState.on" />
