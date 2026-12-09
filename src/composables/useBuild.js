@@ -93,6 +93,7 @@ function fillStructureVoids(structure) {
   if (!state.structureVoids || structure.worldOrigin) return structure
   const [sx, sy, sz] = structure.size ?? []
   if (!(sx > 0 && sy > 0 && sz > 0)) return structure
+  if (structure.__voids) return fillListedVoids(structure, structure.__voids)
   const boxes = structure.__parts?.length
     ? structure.__parts.map(p => ({ off: p.off, size: p.size }))
     : [{ off: [0, 0, 0], size: [sx, sy, sz] }]
@@ -123,6 +124,33 @@ function fillStructureVoids(structure) {
       filled[k] = 1
       rb.push(voidState, x, y, z)
     }
+  }
+  return derive(structure, rb.finish(), rb.nbt, { palette })
+}
+
+function fillListedVoids(structure, voids) {
+  if (!voids.length) return structure
+  const [sx, sy, sz] = structure.size
+  const raw = structure.raw
+  const filled = new Uint8Array(sx * sy * sz)
+  for (let i = 0; i < raw.length; i += 4) {
+    const x = raw[i + 1], y = raw[i + 2], z = raw[i + 3]
+    if (x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz) filled[(z * sy + y) * sx + x] = 1
+  }
+  const palette = structure.palette.slice()
+  let voidState = palette.findIndex(e => STRUCT_VOID.test(e?.id ?? ""))
+  if (voidState < 0) voidState = palette.push({ id: "minecraft:structure_void" }) - 1
+  const rb = new RawBuilder((raw.length >> 2) + voids.length / 3)
+  for (let i = 0, bi = 0; i < raw.length; i += 4, bi++) {
+    rb.push(raw[i], raw[i + 1], raw[i + 2], raw[i + 3], structure.blockNbt.get(bi))
+  }
+  for (let i = 0; i < voids.length; i += 3) {
+    const x = voids[i], y = voids[i + 1], z = voids[i + 2]
+    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) continue
+    const k = (z * sy + y) * sx + x
+    if (filled[k]) continue
+    filled[k] = 1
+    rb.push(voidState, x, y, z)
   }
   return derive(structure, rb.finish(), rb.nbt, { palette })
 }

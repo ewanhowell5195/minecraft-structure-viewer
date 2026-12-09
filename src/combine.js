@@ -40,10 +40,12 @@ export function combine(pieces) {
 
   const cells = new Map()
   const boxes = []
+  const air = new Set(), implicit = new Set()
   for (const piece of pieces) {
     const { struct, rot = 0, off = [0, 0, 0], mir = null, ow = false, keepJigsaws = false } = piece
     const [px, py, pz] = struct.size ?? []
-    if (px > 0 && py > 0 && pz > 0 && !piece.feature) {
+    const seen = px > 0 && py > 0 && pz > 0 && !piece.feature ? new Uint8Array(px * py * pz) : null
+    if (seen) {
       const blo = [Infinity, Infinity, Infinity], bhi = [-Infinity, -Infinity, -Infinity]
       for (let cx = 0; cx < 2; cx++) for (let cy = 0; cy < 2; cy++) for (let cz = 0; cz < 2; cz++) {
         const c = rotPos(mirrorPos([cx * (px - 1), cy * (py - 1), cz * (pz - 1)], mir), rot)
@@ -58,6 +60,7 @@ export function combine(pieces) {
     for (const b of struct.blocks) {
       const e = struct.palette[b.state]
       if (!e?.id) continue
+      if (seen) seen[(b.pos[2] * py + b.pos[1]) * px + b.pos[0]] = 1
       const p = rotPos(mirrorPos(b.pos, mir), rot)
       const key = (p[0] + off[0]) + "," + (p[1] + off[1]) + "," + (p[2] + off[2])
       // a void leaves whatever is already there, so it only fills an empty cell
@@ -66,6 +69,8 @@ export function combine(pieces) {
         continue
       }
       if (REAL_AIR.test(e.id)) {
+        air.add(key)
+        implicit.delete(key)
         if (ow) cells.delete(key)
         continue
       }
@@ -87,9 +92,16 @@ export function combine(pieces) {
       }
       cells.set(key, { id: e.id, properties: rotateState(mirrorState(e.properties, mir), rot), nbt: b.nbt })
     }
+    if (!seen) continue
+    for (let k = 0; k < seen.length; k++) {
+      if (seen[k]) continue
+      const p = rotPos(mirrorPos([k % px, Math.floor(k / px) % py, Math.floor(k / (px * py))], mir), rot)
+      const key = (p[0] + off[0]) + "," + (p[1] + off[1]) + "," + (p[2] + off[2])
+      if (!cells.has(key) && !air.has(key)) implicit.add(key)
+    }
   }
 
-  if (!cells.size) return { size: [1, 1, 1], palette: [{ id: "minecraft:air" }], blocks: [{ state: 0, pos: [0, 0, 0] }], entities, anchor: [0, 0, 0], __parts: [] }
+  if (!cells.size) return { size: [1, 1, 1], palette: [{ id: "minecraft:air" }], blocks: [{ state: 0, pos: [0, 0, 0] }], entities, anchor: [0, 0, 0], __parts: [], __voids: new Int32Array(0) }
 
   // anchor = where the start piece's local origin lands (kept visually fixed across levels)
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]
@@ -126,6 +138,7 @@ export function combine(pieces) {
       off: [b.lo[0] - lo[0], b.lo[1] - lo[1], b.lo[2] - lo[2]],
       size: [b.hi[0] - b.lo[0] + 1, b.hi[1] - b.lo[1] + 1, b.hi[2] - b.lo[2] + 1],
       grid: false
-    }))
+    })),
+    __voids: Int32Array.from(Array.from(implicit).filter(k => !cells.has(k)).flatMap(k => k.split(",").map((v, i) => Number(v) - lo[i])))
   }
 }

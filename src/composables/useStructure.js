@@ -12,7 +12,7 @@ import { makeDebug } from "../debug.js"
 import { yieldTask } from "../yield.js"
 import { useFeatures } from "./useFeatures.js"
 import { generateFeature } from "../features/index.js"
-import { fileBase, mix, pathDimension, rand32, rnd, structureName } from "../transforms.js"
+import { STRUCT_VOID, fileBase, mix, pathDimension, rand32, rnd, structureName } from "../transforms.js"
 import { saveBlob } from "../download.js"
 import { writeZip } from "minecraft-asset-loader"
 import { gzip, writeStructure } from "../nbtwrite.js"
@@ -300,16 +300,24 @@ async function mergeParts(parts) {
   const entities = []
   let mx = 1, my = 1, mz = 1
   let merged = 0
+  const voids = []
   for (const p of parts) {
     if (++merged % 40 === 0) await yieldTask()
     const map = p.s.palette.map(e => e?.id ? stateFor(e) : 0)
     // air culls like absence, so dropping it is lossless and shrinks all-structure loads
     const drop = p.s.palette.map(e => !e?.id || COMBINE_AIR.test(e.id))
+    const isVoid = p.s.palette.map(e => STRUCT_VOID.test(e?.id ?? ""))
+    const [sx, sy, sz] = p.size
+    const seen = new Uint8Array(sx * sy * sz)
     for (const b of p.s.blocks) {
+      if (!isVoid[b.state]) seen[(b.pos[2] * sy + b.pos[1]) * sx + b.pos[0]] = 1
       if (drop[b.state]) continue
       const block = { state: map[b.state], pos: [b.pos[0] + p.off[0], b.pos[1] + p.off[1], b.pos[2] + p.off[2]] }
       if (b.nbt) block.nbt = b.nbt
       blocks.push(block)
+    }
+    for (let k = 0; k < seen.length; k++) {
+      if (!seen[k]) voids.push(k % sx + p.off[0], Math.floor(k / sx) % sy + p.off[1], Math.floor(k / (sx * sy)) + p.off[2])
     }
     for (const e of p.s.entities ?? []) {
       entities.push({ ...e, pos: [e.pos[0] + p.off[0], e.pos[1] + p.off[1], e.pos[2] + p.off[2]] })
@@ -321,7 +329,8 @@ async function mergeParts(parts) {
   return {
     size: [mx, my, mz],
     palette, blocks, entities,
-    __parts: parts.map(({ off, size, name }) => ({ off, size, name }))
+    __parts: parts.map(({ off, size, name }) => ({ off, size, name })),
+    __voids: Int32Array.from(voids)
   }
 }
 
