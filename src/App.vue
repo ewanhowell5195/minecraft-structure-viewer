@@ -493,8 +493,11 @@ onMounted(async () => {
           <div v-if="rightInfo" class="chip">{{ rightInfo }}</div>
           <div class="name-tag">{{ compareState.right }}</div>
         </div>
-        <div v-if="packsState.remoteError" class="chip error remote">{{ packsState.remoteError }}</div>
-        <div v-if="!current.error && aim" class="chip aim">{{ aim }}</div>
+        <div class="chip-stack">
+          <div v-if="packsState.remoteError" class="chip error">{{ packsState.remoteError }}</div>
+          <div v-if="!current.error && containerState.part" class="chip">{{ containerState.part.replace(/\//g, "/​") }}</div>
+          <div v-if="!current.error && aim" class="chip aim">{{ aim }}</div>
+        </div>
         <LevelMenu v-if="!minimal && !compareState.on" />
         <button v-if="(buildState.building || current.reading) && cancelReady" class="cancel-btn float-btn" @click="current.reading ? cancelReading() : cancelBuild()">
           <span class="material-symbols-outlined">close</span>
@@ -735,14 +738,24 @@ onMounted(async () => {
 
 .chip.error { color: var(--red); }
 
-.chip.remote { top: 44px; }
-
-.chip.aim {
+.chip-stack {
+  position: absolute;
   top: 44px;
-  font-family: ui-monospace, monospace;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
 }
 
-.chip.remote ~ .chip.aim { top: 76px; }
+.chip-stack .chip {
+  position: static;
+  max-width: 100%;
+}
+
+.chip.aim { font-family: ui-monospace, monospace; }
 
 .walk-btn {
   position: absolute;
@@ -856,7 +869,8 @@ onMounted(async () => {
   }
 
   /* clear of the drawer toggles */
-  .chip {
+  .chip,
+  .chip-stack {
     left: 60px;
     max-width: calc(100% - 120px);
   }

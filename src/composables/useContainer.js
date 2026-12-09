@@ -67,6 +67,7 @@ const defaults = () => ({
   open: false,
   pick: null,
   aim: null,
+  part: "",
   hovering: false,
   blockName: "",
   tableId: "",
@@ -872,9 +873,33 @@ function aimFor(h) {
   return { name: stripNs(e.id), props: e.properties ?? null }
 }
 
+function partFor(h, e, canvas) {
+  const parts = buildApi.current.value?.__parts?.filter(p => p.name)
+  if (!(parts?.length > 1)) return ""
+  const b = h?.door?.b ?? h?.container ?? h?.block
+  if (b?.pos) {
+    const p = parts.find(p => b.pos.every((v, a) => v >= p.off[a] && v < p.off[a] + p.size[a]))
+    if (p) return p.path ?? p.name
+  }
+  const { origin: o, direction: d } = screenRay(e, canvas)
+  if (!d.y) return ""
+  let name = "", nearest = Infinity
+  for (const r of sceneApi.getGridRects()) {
+    const t = (r.y - o.y) / d.y
+    if (!r.label || t <= 0 || t >= nearest) continue
+    const x = o.x + d.x * t, z = o.z + d.z * t
+    if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue
+    name = r.label
+    nearest = t
+  }
+  const p = parts.find(p => p.name === name)
+  return p?.path ?? name
+}
+
 function clearHover(canvas) {
   hover?.hide()
   state.aim = null
+  state.part = ""
   state.hovering = false
   if (!useSlicers().busy()) canvas.style.cursor = ""
 }
@@ -887,6 +912,7 @@ function hoverCheck(e, canvas) {
   if (document.pointerLockElement || state.open || e.buttons || useSlicers().busy() || walking()) return clearHover(canvas)
   const h = underRay(e, canvas)
   state.aim = aimFor(h)
+  state.part = partFor(h, e, canvas)
   const u = h?.entity ? { marker: h.entity } : h?.container ? { block: h.container } : null
   const box = u?.marker ? buildApi.boxForEntity(u.marker) : u?.block ? (h.box ?? buildApi.boxForBlock(u.block)) : null
   state.hovering = !!box

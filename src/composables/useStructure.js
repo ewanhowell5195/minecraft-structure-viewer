@@ -205,9 +205,10 @@ async function packLoaded() {
   const paths = loaded.map(e => e.name.split("/"))
   let common = 0
   while (paths.every(p => p.length - 1 > common && p[common] === paths[0][common])) common++
-  const cells = loaded.map(({ structure: s }, i) => ({
+  const cells = loaded.map(({ structure: s, name }, i) => ({
     s,
     name: paths[i].slice(common).join("/"),
+    path: name,
     gw: s.size[0] + 6,
     gd: s.size[2] + 6
   }))
@@ -259,7 +260,7 @@ async function packLoaded() {
     const rect = { x: best[0], z: best[1], w: c.gw, d: c.gd }
     placed.push(rect)
     addRect(rect)
-    parts.push({ s: c.s, name: c.name, off: [best[0] + 3, 0, best[1] + 3], size: c.s.size })
+    parts.push({ s: c.s, name: c.name, path: c.path, off: [best[0] + 3, 0, best[1] + 3], size: c.s.size })
   }
   return mergeParts(parts)
 }
@@ -329,7 +330,7 @@ async function mergeParts(parts) {
   return {
     size: [mx, my, mz],
     palette, blocks, entities,
-    __parts: parts.map(({ off, size, name }) => ({ off, size, name })),
+    __parts: parts.map(({ off, size, name, path }) => ({ off, size, name, path })),
     __voids: Int32Array.from(voids)
   }
 }

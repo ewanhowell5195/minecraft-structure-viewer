@@ -381,7 +381,7 @@ const setGridOffset = (dx = 0, dy = 0, dz = 0) => { if (gridGroup) gridGroup.pos
 
 // rects x/z/y are world units, w/d are blocks; cave is world units
 function setGrids(rects, cave = null) {
-  gridRects = rects.map(r => ({ x0: r.x, z0: r.z, x1: r.x + r.w * 16, z1: r.z + r.d * 16, y: r.y ?? 0 }))
+  gridRects = rects.map(r => ({ x0: r.x, z0: r.z, x1: r.x + r.w * 16, z1: r.z + r.d * 16, y: r.y ?? 0, label: r.label }))
   if (gridGroup) {
     gridGroup.removeFromParent()
     gridGroup.traverse(o => {
