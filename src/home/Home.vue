@@ -1,7 +1,7 @@
 <template>
   <div ref="root" class="home" @click="follow">
     <header class="bar">
-      <a class="brand" href="/"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.6 20.2 7.3v9.4L12 21.4l-8.2-4.7V7.3z M3.8 7.3 12 12l8.2-4.7 M12 12v9.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Structure Viewer</a>
+      <a class="brand" href="/"><img src="/favicon.svg" width="28" height="28" alt="">Structure Viewer</a>
       <a class="button primary" href="/app/">Open the viewer</a>
     </header>
 

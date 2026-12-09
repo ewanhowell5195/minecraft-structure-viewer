@@ -466,7 +466,7 @@ onMounted(async () => {
     <aside v-if="!minimal" class="sidebar" @click="closeOnPick">
       <header class="app-head">
         <RouterLink class="home" to="/">
-          <span class="material-symbols-outlined">deployed_code</span>
+          <img src="/favicon.svg" width="24" height="24" alt="">
           <h1>Structure Viewer</h1>
         </RouterLink>
       </header>
